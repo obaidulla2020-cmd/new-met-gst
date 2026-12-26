@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tax Invoice Generator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:11px;background:#e5e7eb;padding:15px}
+.toolbar{max-width:210mm;margin:0 auto 12px;background:#1e3a8a;color:#fff;padding:10px 14px;border-radius:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar button,.toolbar select{border:none;padding:7px 12px;border-radius:5px;font-weight:bold;cursor:pointer}
+.toolbar button{background:#fff;color:#1e3a8a}
+.toolbar .btn-add{background:#16a34a;color:#fff}
+#taxBadge{background:#facc15;color:#000;padding:7px 10px;border-radius:5px;font-weight:bold}
+.invoice-box{width:210mm;min-height:280mm;margin:0 auto;background:#fff;padding:10mm;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.inv-title-row{display:flex;justify-content:space-between;margin-bottom:4px}
+.inv-title{font-size:16px;font-weight:bold;text-align:center;flex:1;padding-left:110px}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #000;padding:3px 5px;vertical-align:top}
+.text-right{text-align:right}.text-center{text-align:center}.bold{font-weight:bold}.small{font-size:10px}
+input,textarea{width:100%;border:none;outline:none;font:inherit;background:transparent;resize:none}
+input:focus,textarea:focus{background:#fef9c3}
+.num-input{text-align:right}
+.del-btn{background:#dc2626;color:#fff;border:none;border-radius:3px;padding:1px 5px;cursor:pointer}
+.sign-box{height:70px;display:flex;flex-direction:column;justify-content:space-between;text-align:right}
+.comp-gen{text-align:center;font-size:10px;margin-top:6px}
+@media print{@page{size:A4;margin:6mm}body{background:#fff;padding:0}.toolbar,.del-btn{display:none!important}.invoice-box{width:100%;min-height:auto;padding:0;box-shadow:none}}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+<div><strong>Tax Invoice Generator</strong></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<select id="taxMode" onchange="calculate()">
+<option value="auto" selected>Auto (State Code)</option>
+<option value="intra">Intra-State : CGST + SGST</option>
+<option value="inter">Inter-State : IGST</option>
+</select>
+<span id="taxBadge">CGST + SGST</span>
+<button class="btn-add" onclick="addRow()">+ Add Row</button>
+<button onclick="window.print()">🖨️ Print / PDF</button>
+</div>
+</div>
+
+<div class="invoice-box">
+<div class="inv-title-row"><div class="inv-title">TAX INVOICE</div><div><i>(ORIGINAL FOR RECIPIENT)</i></div></div>
+
+<table><tr>
+<td style="width:50%;padding:0"><table>
+<tr><td style="border:none;border-bottom:1px solid #000;padding:5px">
+<input class="bold" style="font-size:13px" value="SHREE VISHNU CHEMICALS">
+<textarea rows="2">62D, TOPSIA ROAD,
+KOLKATA - 700 039</textarea>
+<div>GSTIN/UIN: <input id="sellerGstin" style="width:70%" value="19ADMFS8229C1ZQ" oninput="calculate()"></div>
+<div>State Name : <input id="sellerState" style="width:65%" value="West Bengal, Code : 19" oninput="calculate()"></div>
+</td></tr>
+<tr><td style="border:none;border-bottom:1px solid #000;padding:5px">
+<div class="small">Consignee (Ship to)</div>
+<input class="bold" value="RAJDA INDUSTRIES & EXPORTS PVT. LTD.">
+<textarea rows="3">1702, CHATTERJEE INTERNATIONAL CENTRE,
+33A, JAWAHARLAL NEHRU ROAD,
+KOLKATA - 700071</textarea>
+<div>GSTIN/UIN : <input id="consigneeGstin" style="width:65%" value="19AABCR2651L1Z5" oninput="calculate()"></div>
+<div>State Name : <input id="consigneeState" style="width:65%" value="West Bengal, Code : 19" oninput="calculate()"></div>
+</td></tr>
+<tr><td style="border:none;padding:5px">
+<div class="small">Buyer (Bill to)</div>
+<input class="bold" value="RAJDA INDUSTRIES & EXPORTS PVT. LTD.">
+<textarea rows="3">1702, CHATTERJEE INTERNATIONAL CENTRE,
+33A, JAWAHARLAL NEHRU ROAD,
+KOLKATA - 700071</textarea>
+<div>GSTIN/UIN : <input id="buyerGstin" style="width:65%" value="19AABCR2651L1Z5" oninput="calculate()"></div>
+<div>State Name : <input id="buyerState" style="width:65%" value="West Bengal, Code : 19" oninput="calculate()"></div>
+</td></tr>
+</table></td>
+
+<td style="width:50%;padding:0"><table>
+<tr><td style="border-top:none;border-left:none"><div class="small">Invoice No.</div><input class="bold" value="18/2025-26"></td>
+<td style="border-top:none;border-right:none"><div class="small">Dated</div><input class="bold" value="16-Apr-26"></td></tr>
+<tr><td style="border-left:none"><div class="small">Delivery Note</div><input></td>
+<td style="border-right:none"><div class="small">Mode/Terms of Payment</div><input></td></tr>
+<tr><td style="border-left:none"><div class="small">Reference No. & Date.</div><input></td>
+<td style="border-right:none"><div class="small">Other References</div><input></td></tr>
+<tr><td style="border-left:none"><div class="small">Buyer's Order No.</div><input></td>
+<td style="border-right:none"><div class="small">Dated</div><input></td></tr>
+<tr><td style="border-left:none"><div class="small">Dispatch Doc No.</div><input></td>
+<td style="border-right:none"><div class="small">Delivery Note Date</div><input></td></tr>
+<tr><td style="border-left:none"><div class="small">Dispatched through</div><input></td>
+<td style="border-right:none"><div class="small">Destination</div><input></td></tr>
+<tr><td style="border-left:none"><div class="small">Bill of Lading/LR-RR No.</div><input></td>
+<td style="border-right:none"><div class="small">Motor Vehicle No.</div><input class="bold" value="WB056223"></td></tr>
+<tr><td colspan="2" style="border:none;height:60px"><div class="small">Terms of Delivery</div><textarea rows="3"></textarea></td></tr>
+</table></td>
+</tr></table>
+
+<table>
+<thead><tr>
+<th style="width:5%">SI No.</th><th style="width:41%">Description of Goods</th>
+<th style="width:12%">HSN/SAC</th><th style="width:13%">Quantity</th>
+<th style="width:10%">Rate</th><th style="width:6%">per</th><th style="width:13%">Amount</th>
+</tr></thead>
+<tbody id="itemsBody">
+<tr class="item-row">
+<td class="text-center sl-no">1</td>
+<td><div style="display:flex"><input class="bold" value="TANNED LEATHER"><button class="del-btn" onclick="deleteRow(this)">×</button></div></td>
+<td><input class="text-center hsn-input" value="41071900" oninput="calculate()"></td>
+<td><input type="number" step="any" class="num-input bold qty-input" value="613.50" oninput="calculate()"></td>
+<td><input type="number" step="any" class="num-input rate-input" value="145.00" oninput="calculate()"></td>
+<td><input class="text-center per-input" value="Sq.Ft." oninput="calculate()"></td>
+<td class="text-right bold row-amount"></td>
+</tr>
+</tbody>
+<tbody>
+<tr style="height:120px">
+<td style="border-top:none;border-bottom:none"></td>
+<td style="border-top:none;border-bottom:none;vertical-align:bottom" class="text-right">
+<div id="intraTaxLines">
+<div class="bold">SGST (<input type="number" id="sgstRate" step="any" value="2.5" style="width:36px;text-align:center" oninput="calculate()">%)</div>
+<div class="bold">CGST (<input type="number" id="cgstRate" step="any" value="2.5" style="width:36px;text-align:center" oninput="calculate()">%)</div>
+</div>
+<div id="interTaxLines" style="display:none">
+<div class="bold">IGST (<input type="number" id="igstRate" step="any" value="5" style="width:36px;text-align:center" oninput="calculate()">%)</div>
+</div>
+<div class="bold">Less: R/O</div>
+</td>
+<td colspan="4" style="border-top:none;border-bottom:none"></td>
+<td style="border-top:none;border-bottom:none;vertical-align:bottom" class="text-right bold">
+<div id="intraTaxAmts"><div id="sgstTotal"></div><div id="cgstTotal"></div></div>
+<div id="interTaxAmts" style="display:none"><div id="igstTotal"></div></div>
+<div id="roundOff"></div>
+</td>
+</tr>
+<tr><td></td><td class="text-right bold">Total</td><td></td>
+<td class="text-right bold" id="totalQty"></td><td></td><td></td>
+<td class="text-right bold" id="grandTotal"></td></tr>
+</tbody>
+</table>
+
+<table><tr><td style="border-top:none">
+<div class="small">Amount Chargeable (in words)</div>
+<div class="bold" id="grandTotalWords"></div>
+<div class="small" style="text-align:right"><i>E. & O.E</i></div>
+</td></tr></table>
+
+<table>
+<thead id="taxHead"></thead>
+<tbody id="taxSummaryBody"></tbody>
+<tfoot id="taxFoot"></tfoot>
+</table>
+
+<table><tr><td style="border-top:none">
+<div class="small">Tax Amount (in words) :</div>
+<div class="bold" id="taxWords"></div>
+</td></tr></table>
+
+<table><tr>
+<td style="width:50%;border-top:none">
+<div>Company's PAN : <input class="bold" style="width:60%"></div>
+<div class="small" style="margin-top:8px">Declaration</div>
+<textarea rows="3" class="small">We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.</textarea>
+</td>
+<td style="width:50%;border-top:none">
+<div class="small">Company's Bank Details</div>
+<div>Bank Name : <input style="width:65%"></div>
+<div>A/c No. : <input style="width:65%"></div>
+<div>Branch & IFS Code : <input style="width:55%"></div>
+<div class="sign-box"><div class="bold">for SHREE VISHNU CHEMICALS</div><div>Authorised Signatory</div></div>
+</td></tr></table>
+<div class="comp-gen">This is a Computer Generated Invoice</div>
+</div>
+
+<script>
+const fmt=n=>n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const $=id=>document.getElementById(id);
+
+function getStateCode(gstinId,stateId){
+  const gstin=($(gstinId).value||'').trim().toUpperCase();
+  if(/^[0-9]{2}/.test(gstin)) return gstin.slice(0,2);
+  const state=($(stateId).value||'');
+  const m=state.match(/code\s*[:\-]?\s*([0-9]{2})/i)||state.match(/\b([0-9]{2})\b/);
+  return m?m[1]:'';
+}
+function isInterState(){
+  const mode=$('taxMode').value;
+  if(mode==='inter') return true;
+  if(mode==='intra') return false;
+  const sellerCode=getStateCode('sellerGstin','sellerState')||'19';
+  let supplyCode=getStateCode('consigneeGstin','consigneeState');
+  if(!supplyCode) supplyCode=getStateCode('buyerGstin','buyerState');
+  if(!supplyCode) return false;
+  return supplyCode!==sellerCode;
+}
+function addRow(){
+ const tr=document.createElement('tr');tr.className='item-row';
+ tr.innerHTML=`<td class="text-center sl-no"></td>
+ <td><div style="display:flex"><input class="bold"><button class="del-btn" onclick="deleteRow(this)">×</button></div></td>
+ <td><input class="text-center hsn-input" oninput="calculate()"></td>
+ <td><input type="number" step="any" class="num-input bold qty-input" value="0" oninput="calculate()"></td>
+ <td><input type="number" step="any" class="num-input rate-input" value="0" oninput="calculate()"></td>
+ <td><input class="text-center per-input" value="Sq.Ft." oninput="calculate()"></td>
+ <td class="text-right bold row-amount"></td>`;
+ $('itemsBody').appendChild(tr);calculate();
+}
+function deleteRow(b){b.closest('tr').remove();calculate();}
+function words(num){
+ const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+ const b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+ const two=n=>n<20?a[n]:b[Math.floor(n/10)]+(n%10?' '+a[n%10]:'');
+ const three=n=>(Math.floor(n/100)?a[Math.floor(n/100)]+' Hundred'+(n%100?' ':''):'')+(n%100?two(n%100):'');
+ if(!num)return 'Zero';let s='';
+ if(Math.floor(num/10000000))s+=two(Math.floor(num/10000000))+' Crore ';
+ if(Math.floor(num/100000)%100)s+=two(Math.floor(num/100000)%100)+' Lakh ';
+ if(Math.floor(num/1000)%100)s+=two(Math.floor(num/1000)%100)+' Thousand ';
+ if(num%1000)s+=three(num%1000);
+ return s.trim();
+}
+function calculate(){
+ const isInter=isInterState();
+ $('taxBadge').textContent=isInter?'IGST':'CGST + SGST';
+ $('intraTaxLines').style.display=isInter?'none':'block';
+ $('intraTaxAmts').style.display=isInter?'none':'block';
+ $('interTaxLines').style.display=isInter?'block':'none';
+ $('interTaxAmts').style.display=isInter?'block':'none';
+
+ let taxable=0,totalQty=0,per='',groups={};
+ document.querySelectorAll('.item-row').forEach((row,i)=>{
+  row.querySelector('.sl-no').textContent=i+1;
+  const qty=parseFloat(row.querySelector('.qty-input').value)||0;
+  const rate=parseFloat(row.querySelector('.rate-input').value)||0;
+  const hsn=row.querySelector('.hsn-input').value||'-';
+  per=row.querySelector('.per-input').value;
+  const amt=qty*rate;taxable+=amt;totalQty+=qty;
+  groups[hsn]=(groups[hsn]||0)+amt;
+  row.querySelector('.row-amount').textContent=fmt(amt);
+ });
+
+ const cgstRate=parseFloat($('cgstRate').value)||0;
+ const sgstRate=parseFloat($('sgstRate').value)||0;
+ const igstRate=parseFloat($('igstRate').value)||0;
+ const cgst=taxable*cgstRate/100,sgst=taxable*sgstRate/100,igst=taxable*igstRate/100;
+ const tax=isInter?igst:cgst+sgst;
+ const raw=taxable+tax,grand=Math.round(raw),ro=grand-raw;
+
+ $('sgstTotal').textContent=fmt(sgst);
+ $('cgstTotal').textContent=fmt(cgst);
+ $('igstTotal').textContent=fmt(igst);
+ $('roundOff').textContent=(ro<0?'(-)':'(+)')+fmt(Math.abs(ro));
+ $('totalQty').textContent=fmt(totalQty)+' '+per;
+ $('grandTotal').textContent=fmt(grand);
+ $('grandTotalWords').textContent='INR '+words(grand)+' Only';
+ $('taxWords').textContent='INR '+words(Math.round(tax))+' Only';
+
+ let head='',body='',foot='';
+ if(isInter){
+  head=`<tr><th rowspan="2">HSN/SAC</th><th rowspan="2">Taxable Value</th><th colspan="2">IGST</th><th rowspan="2">Total Tax Amount</th></tr><tr><th>Rate</th><th>Amount</th></tr>`;
+  for(const h in groups){const v=groups[h];
+   body+=`<tr><td>${h}</td><td class="text-right">${fmt(v)}</td><td class="text-right">${igstRate.toFixed(2)}%</td><td class="text-right">${fmt(v*igstRate/100)}</td><td class="text-right">${fmt(v*igstRate/100)}</td></tr>`;}
+  foot=`<tr><td class="text-right bold">Total</td><td class="text-right bold">${fmt(taxable)}</td><td></td><td class="text-right bold">${fmt(igst)}</td><td class="text-right bold">${fmt(igst)}</td></tr>`;
+ }else{
+  head=`<tr><th rowspan="2">HSN/SAC</th><th rowspan="2">Taxable Value</th><th colspan="2">CGST</th><th colspan="2">SGST/UTGST</th><th rowspan="2">Total Tax Amount</th></tr><tr><th>Rate</th><th>Amount</th><th>Rate</th><th>Amount</th></tr>`;
+  for(const h in groups){const v=groups[h];
+   body+=`<tr><td>${h}</td><td class="text-right">${fmt(v)}</td><td class="text-right">${cgstRate.toFixed(2)}%</td><td class="text-right">${fmt(v*cgstRate/100)}</td><td class="text-right">${sgstRate.toFixed(2)}%</td><td class="text-right">${fmt(v*sgstRate/100)}</td><td class="text-right">${fmt(v*(cgstRate+sgstRate)/100)}</td></tr>`;}
+  foot=`<tr><td class="text-right bold">Total</td><td class="text-right bold">${fmt(taxable)}</td><td></td><td class="text-right bold">${fmt(cgst)}</td><td></td><td class="text-right bold">${fmt(sgst)}</td><td class="text-right bold">${fmt(cgst+sgst)}</td></tr>`;
+ }
+ $('taxHead').innerHTML=head;
+ $('taxSummaryBody').innerHTML=body;
+ $('taxFoot').innerHTML=foot;
+}
+calculate();
+</script>
+</body>
+</html>
